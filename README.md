@@ -3,7 +3,7 @@
 [![CI](https://github.com/peterafolabi-dev/oja-ledger/actions/workflows/ci.yml/badge.svg)](https://github.com/peterafolabi-dev/oja-ledger/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4)
-![Tests](https://img.shields.io/badge/tests-27%20incl.%20property--based-1F8A4C)
+![Tests](https://img.shields.io/badge/tests-29%20incl.%20property--based-1F8A4C)
 ![Offline](https://img.shields.io/badge/works-offline-14513A)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
@@ -85,7 +85,7 @@ src/
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 27 tests, including the property-based ones
+npm test           # 29 tests, including the property-based ones
 npm run build      # typecheck + production build
 ```
 
