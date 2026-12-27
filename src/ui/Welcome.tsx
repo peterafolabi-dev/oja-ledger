@@ -26,7 +26,7 @@ export function Welcome({ onStart }: { onStart: (name: string, sample: boolean, 
           <h1 id="start-h" className="text-[clamp(3.4rem,8.4vw,6.4rem)] leading-[0.86]" style={{ fontWeight: 900 }}>
             Oja Ledger
           </h1>
-          <p className="mt-5 max-w-md text-lg">
+          <p className="mt-9 max-w-md text-lg">
             The book under your counter, on your phone. Write a sale in two taps, even with no network. It adds up your profit and your VAT.
           </p>
           <div className="mt-7 bg-white p-4 text-ink sm:p-5">
