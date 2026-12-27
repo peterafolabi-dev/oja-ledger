@@ -4,7 +4,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4)
 ![Tests](https://img.shields.io/badge/tests-29%20incl.%20property--based-1F8A4C)
-![Offline](https://img.shields.io/badge/works-offline-14513A)
+![Offline](https://img.shields.io/badge/works-offline-1aa394)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 **Offline double-entry bookkeeping for Nigerian small businesses.** Record a sale in two taps on a phone with no network, and get a profit and loss, balance sheet, monthly VAT return and small-company tax check that always agree with each other, to the kobo.
@@ -40,15 +40,17 @@ Oja Ledger is built for the person at the stall:
 | **2026 tax rules** | 7.5% VAT returns due by the 21st, and the small-company test (≤ ₦50m turnover, ≤ ₦250m fixed assets → 0% CIT) under the Nigeria Tax Act 2025. | Rates live in one file (`src/core/tax.ts`) with tests for the edge cases. |
 
 <p>
-  <img src="docs/screens/record-mobile.jpg" alt="Two-tap quick sale with a big keypad" width="260">
+  <img src="docs/screens/record-mobile.jpg" alt="Two-tap sale with a big keypad" width="260">
   &nbsp;
-  <img src="docs/screens/light-mobile.jpg" alt="Parchment (light) theme on a phone" width="260">
+  <img src="docs/screens/light-mobile.jpg" alt="The book on a phone" width="260">
 </p>
 
-![The journal as a passbook, with each entry's SHA-256 seal](docs/screens/journal.jpg)
+![The whole book, with one entry opened to show its SHA-256 stitch](docs/screens/journal.jpg)
 
-### Design: "Warm Tactile Ledger Luxury"
-The look borrows from a leather-bound accounting ledger and the precision of modern fintech: a deep forest-green shell, parchment pages edged in brushed brass, Instrument Serif headings, Plus Jakarta Sans for the interface and JetBrains Mono for every naira amount so columns line up. Design tokens live in `tailwind.config.js` and `src/styles.css` as CSS variables, so the dark "leather" and light "parchment" themes share one set of classes.
+### Design: an exercise book
+Most traders already keep a book under the counter, so this one looks like it: a coloured cover with a name label, white pages, blue lines, a red margin, blue biro for money in and red for money out. The hash chain is drawn as **thread in the margin**. On the front page you can take Tipp-Ex to an amount and watch the real `verifyChain()` find it: every stitch from that line down comes loose. The back cover has a VAT table, where exercise books keep their times tables.
+
+Besley for print, Shantell Sans for anything a person wrote.
 
 ## How it works
 

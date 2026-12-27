@@ -116,25 +116,25 @@ export function RecordSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-40 grid animate-fade place-items-end bg-forest/60 backdrop-blur-sm sm:place-items-center" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-40 grid animate-fade place-items-end bg-ink/60 sm:place-items-center" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="page-card flex max-h-[100dvh] w-full max-w-xl animate-rise flex-col overflow-hidden rounded-b-none sm:max-h-[92dvh] sm:rounded-page" role="dialog" aria-modal="true" aria-labelledby="record-title">
         <div className="flex items-center justify-between px-5 pb-1 pt-5">
-          <h2 id="record-title" className="font-serif text-3xl">Record</h2>
-          <button className="grid h-10 w-10 place-items-center rounded-full bg-page-2 text-on-page-mute hover:text-on-page" onClick={onClose} aria-label="Close">
+          <h2 id="record-title" className="text-3xl">What happened?</h2>
+          <button className="grid h-10 w-10 place-items-center bg-page-2 text-on-page-mute hover:text-on-page" onClick={onClose} aria-label="Close">
             <IconX className="h-5 w-5" />
           </button>
         </div>
 
         <div className="flex shrink-0 gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none]" role="group" aria-label="What happened?">
           {KINDS.map((k) => (
-            <button key={k.id} aria-pressed={kind === k.id} onClick={() => setKind(k.id)} className={`shrink-0 rounded-full border px-3.5 py-2 text-sm font-semibold transition ${kind === k.id ? 'border-teal bg-teal text-cream shadow-brass' : 'border-brass/30 text-on-page-mute hover:border-brass'}`}>
+            <button key={k.id} aria-pressed={kind === k.id} onClick={() => setKind(k.id)} className={`shrink-0 border px-3.5 py-2 text-sm font-semibold transition ${kind === k.id ? 'border-ink bg-ink text-white' : 'border-ink text-on-page-mute hover:border-ink'}`}>
               {k.label}
             </button>
           ))}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-        <label className="mx-5 block rounded-2xl border border-brass/30 bg-page-2 px-4 pb-3 pt-3 shadow-emboss focus-within:border-brass focus-within:ring-4 focus-within:ring-brass/20">
+        <label className="mx-5 block rounded-2xl bg-page-2 px-4 pb-3 pt-3 focus-within:border-ink focus-within:ring-4 focus-within:ring-ink">
           <span className="block text-sm text-on-page-mute">{meta.question}</span>
           <input
             ref={amountRef}
@@ -152,7 +152,7 @@ export function RecordSheet({
                 type="button"
                 key={q}
                 onClick={() => setRaw(String(((amount ?? 0) + q * 100) / 100))}
-                className="num rounded-full border border-brass/30 bg-page px-3 py-1 text-xs text-on-page-mute hover:border-brass"
+                className="num bg-page px-3 py-1 text-xs text-on-page-mute hover:border-ink"
               >
                 +{naira(kobo(q * 100))}
               </button>
@@ -202,7 +202,7 @@ export function RecordSheet({
 
           {(kind === 'sale' || kind === 'expense' || kind === 'stock' || kind === 'equipment') && (
             <label className="flex items-center gap-3 text-[15px]">
-              <input className="h-5 w-5 accent-[#0f6b47]" type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} />
+              <input className="h-5 w-5 accent-[#183aac]" type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} />
               {kind === 'sale' ? 'This price includes 7.5% VAT' : 'The supplier charged 7.5% VAT'}
             </label>
           )}
@@ -219,12 +219,12 @@ export function RecordSheet({
           </div>
 
           {draft && !invalid && <Preview draft={draft} profit={kind === 'sale' && costK ? A.saleProfit({ date, amount: amount!, via, chargeVat: vat, costOfGoods: costK }) : null} />}
-          {invalid && raw && <p className="text-sm text-crimson">{invalid}</p>}
-          {error && <p className="text-sm text-crimson">{error}</p>}
+          {invalid && raw && <p className="text-sm text-out">{invalid}</p>}
+          {error && <p className="text-sm text-out">{error}</p>}
         </div>
         </div>
 
-        <div className="shrink-0 border-t border-brass/25 bg-page px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
+        <div className="shrink-0 border-t border-ink bg-page px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
           <button className="btn-cta w-full py-4 text-lg" onClick={save} disabled={!draft || Boolean(invalid) || saving}>
             {saving ? 'Saving…' : amount ? `Save ${naira(amount)}` : 'Save'}
           </button>
@@ -236,9 +236,9 @@ export function RecordSheet({
 
 function Preview({ draft, profit }: { draft: EntryDraft; profit: Kobo | null }) {
   return (
-    <details className="border-t border-dashed border-brass/40 pt-3">
-      <summary className="cursor-pointer text-sm font-medium text-on-page-mute">
-        What goes in the book{profit !== null ? ` · profit on this sale ${naira(profit)}` : ''}
+    <details className="border-t border-dashed border-ink pt-3">
+      <summary className="cursor-pointer text-sm font-semibold text-on-page-mute">
+        What goes in the book{profit !== null ? `, profit on this sale ${naira(profit)}` : ''}
       </summary>
       <table className="passbook mt-2">
         <thead>

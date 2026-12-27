@@ -1,6 +1,6 @@
 // Offline support: cache the app shell on install, then serve from cache first.
 // The book itself lives in IndexedDB, so it never depends on the network.
-const CACHE = 'oja-ledger-v1'
+const CACHE = 'oja-ledger-v2'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/index.html', '/manifest.webmanifest', '/icon.svg'])))

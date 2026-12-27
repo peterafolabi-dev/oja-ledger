@@ -61,20 +61,20 @@ export function QuickSale({
   const grouped = digits ? Number(digits).toLocaleString('en-NG') : '0'
 
   return (
-    <div className="fixed inset-0 z-40 grid animate-fade place-items-end bg-forest/60 backdrop-blur-sm sm:place-items-center" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-40 grid animate-fade place-items-end bg-ink/60 sm:place-items-center" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div role="dialog" aria-modal="true" aria-labelledby="qs-title" className="page-card w-full max-w-md animate-rise rounded-b-none p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-page">
         <div className="flex items-center justify-between">
-          <h2 id="qs-title" className="font-serif text-3xl">
-            Quick sale
+          <h2 id="qs-title" className="text-3xl">
+            Write a sale
           </h2>
-          <button className="grid h-10 w-10 place-items-center rounded-full bg-page-2 text-on-page-mute hover:text-on-page" onClick={onClose} aria-label="Close">
+          <button className="grid h-10 w-10 place-items-center bg-page-2 text-on-page-mute hover:text-on-page" onClick={onClose} aria-label="Close">
             <IconX className="h-5 w-5" />
           </button>
         </div>
 
         {/* the amount, on a ruled strip */}
-        <div className="mt-4 rounded-2xl border border-brass/30 bg-page-2 px-4 py-3 shadow-emboss">
-          <div className="text-xs font-medium text-on-page-mute">Customer paid</div>
+        <div className="mt-4 rounded-2xl bg-page-2 px-4 py-3">
+          <div className="text-xs font-semibold text-on-page-mute">Customer paid</div>
           <output className="num block truncate text-[44px] leading-tight text-on-page" aria-live="polite">
             ₦{grouped}
           </output>
@@ -95,7 +95,7 @@ export function QuickSale({
               key={v}
               aria-pressed={via === v}
               onClick={() => setVia(v)}
-              className={`btn py-3 ${via === v ? 'bg-teal text-cream shadow-brass' : 'border border-brass/30 bg-page text-on-page-mute'}`}
+              className={`btn py-3 ${via === v ? 'bg-ink text-white' : 'bg-page text-on-page-mute'}`}
             >
               {v === 'cash' ? 'Cash' : 'Transfer / POS'}
             </button>
@@ -110,10 +110,10 @@ export function QuickSale({
           ))}
         </div>
 
-        {error && <p className="mt-2 text-sm text-crimson">{error}</p>}
+        {error && <p className="mt-2 text-sm text-out">{error}</p>}
 
         <button className="btn-cta mt-4 w-full py-4 text-lg" onClick={save} disabled={!amount || saving}>
-          {saving ? 'Sealing…' : amount ? `Record ${naira(amount)} sale` : 'Type the amount'}
+          {saving ? 'Writing…' : amount ? `Write ${naira(amount)}` : 'Type the amount'}
         </button>
         <button className="btn-quiet mt-1 w-full" onClick={onMore}>
           Expense, stock, VAT or credit sale instead

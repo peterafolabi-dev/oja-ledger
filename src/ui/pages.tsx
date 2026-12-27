@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
 import { account } from '../core/accounts'
 import type { Entry } from '../core/ledger'
 import { type Kobo, kobo, sum } from '../core/money'
@@ -6,7 +6,7 @@ import { balanceSheet, profitAndLoss, smallCompanyCheck, today, trialBalance, va
 import { SMALL_CO_TURNOVER_LIMIT } from '../core/tax'
 import { type Book, todayIso } from '../store/useBook'
 import { direction, entryAmount, fingerprint, naira, nairaExact, prettyDate, prettyMonth } from './format'
-import { IconCheck, IconLock, IconWarn } from './icons'
+import { IconLock } from './icons'
 
 const monthRange = (y: number, m: number) => {
   const pad = (n: number) => String(n).padStart(2, '0')
@@ -22,8 +22,8 @@ function PageHead({ title, sub, action }: { title: string; sub?: ReactNode; acti
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-serif text-[40px] leading-none text-on-shell sm:text-5xl">{title}</h1>
-        {sub && <p className="mt-2 text-on-shell-mute">{sub}</p>}
+        <h1 className="text-[44px] leading-none sm:text-6xl">{title}</h1>
+        {sub && <p className="mt-3 max-w-2xl text-lg">{sub}</p>}
       </div>
       {action}
     </header>
@@ -32,15 +32,12 @@ function PageHead({ title, sub, action }: { title: string; sub?: ReactNode; acti
 
 // ---------------------------------------------------------------- Today
 
-function Metric({ label, value, badge, hint }: { label: string; value: ReactNode; badge: ReactNode; hint: string }) {
+function Sum({ label, value, note, big = false }: { label: string; value: ReactNode; note?: ReactNode; big?: boolean }) {
   return (
-    <div className="page-card page-card-hover flex flex-col p-4 sm:p-5">
-      <div className="flex flex-col-reverse items-start justify-between gap-2 sm:flex-row sm:gap-3">
-        <span className="text-[13px] font-medium text-on-page-mute sm:text-sm">{label}</span>
-        {badge}
-      </div>
-      <div className="num mt-2 truncate text-[19px] leading-none text-on-page sm:mt-3 sm:text-[28px]">{value}</div>
-      <p className="mt-2 text-[11px] leading-snug text-on-page-mute sm:text-xs">{hint}</p>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-white/25 py-3 first:border-0">
+      <dt className={big ? 'text-lg font-bold' : ''}>{label}</dt>
+      <dd className={`num ${big ? 'w-full text-[clamp(2.4rem,6vw,3.6rem)] leading-tight' : 'text-xl'}`}>{value}</dd>
+      {note && <dd className="w-full text-white/80">{note}</dd>}
     </div>
   )
 }
@@ -51,102 +48,55 @@ export function TodayPage({ book, onQuickSale, onOpenBook }: { book: Book; onQui
   const pl = useMemo(() => profitAndLoss(book.entries, tm), [book.entries, tm.from, tm.to])
   const vat = useMemo(() => vatReturn(book.entries, tm.y, tm.m), [book.entries, tm.y, tm.m])
   const small = useMemo(() => smallCompanyCheck(book.entries, tm.y), [book.entries, tm.y])
-  const recent = book.entries.slice(-8).reverse()
+  const recent = book.entries.slice(-9).reverse()
   const reversed = new Set(book.entries.filter((e) => e.reverses).map((e) => e.reverses))
 
   return (
-    <>
-      <PageHead
-        title="Today"
-        sub={prettyDate(todayIso())}
-        action={
-          <button className="btn-cta no-print hidden sm:inline-flex" onClick={onQuickSale}>
-            Record a sale
-          </button>
-        }
-      />
-
-      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Summary">
-        <Metric label="Daily sales" value={naira(t.sales)} badge={<span className="badge-green">Today</span>} hint={`Spent today ${naira(t.spent)}`} />
-        <Metric
-          label="Net profit"
-          value={naira(pl.profit)}
-          badge={pl.profit >= 0 ? <span className="badge-green"><span className="pill-dot !h-1.5 !w-1.5" />Profit</span> : <span className="badge-red">Loss</span>}
-          hint={`${prettyMonth(tm.y, tm.m)} so far`}
-        />
-        <Metric
-          label="VAT owed (7.5%)"
-          value={naira(vat.payable > 0 ? vat.payable : vat.refundable)}
-          badge={vat.payable > 0 ? <span className="badge-amber">Pending</span> : <span className="badge-green">To claim back</span>}
-          hint={`Return due ${prettyDate(vat.dueDate)}`}
-        />
-        <Metric
-          label="Small company tax check"
-          value={small.qualifies ? '0% CIT' : '30% CIT'}
-          badge={small.qualifies ? <span className="badge-green">Exempt</span> : <span className="badge-amber">Above limit</span>}
-          hint={`Turnover ${naira(small.turnover)} of ₦50m · Nigeria Tax Act 2025`}
-        />
-      </section>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
-        <div className="grid content-start gap-4">
-          <section className="leather p-5" aria-label="Money right now">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <div className="text-sm text-cream/60">Cash in hand</div>
-                <div className="num mt-1 text-2xl text-cream">{naira(t.cash)}</div>
-              </div>
-              <div>
-                <div className="text-sm text-cream/60">Bank and POS</div>
-                <div className="num mt-1 text-2xl text-cream">{naira(t.bank)}</div>
-              </div>
-            </div>
-            <div className="brass-rule my-4" />
-            <dl className="grid gap-2 text-sm">
-              {(
-                [
-                  ['Customers owe you', t.owedToYou],
-                  ['You owe suppliers', t.youOwe],
-                  ['Stock at cost', t.stock],
-                ] as [string, Kobo][]
-              ).map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3">
-                  <dt className="text-cream/65">{k}</dt>
-                  <dd className="num text-cream">{naira(v)}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-          <SealCard book={book} />
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-8">
+      <section className="sheet pt-4" aria-labelledby="recent-h">
+        <div className="ln !min-h-[4.6rem] flex-wrap py-2">
+          <h1 id="recent-h" className="text-3xl leading-none sm:text-4xl">
+            {prettyDate(todayIso())}
+          </h1>
+          <p className="hand text-lg">
+            Sold today <b className="num in-ink text-xl">{naira(t.sales)}</b>
+          </p>
         </div>
-
-        <section className="page-card overflow-hidden" aria-labelledby="recent-h">
-          <div className="flex items-baseline justify-between px-5 pb-3 pt-5">
-            <h2 id="recent-h" className="font-serif text-2xl">
-              Latest in the book
-            </h2>
-            <span className="text-xs text-on-page-mute">{book.entries.length} entries</span>
+        {recent.length === 0 ? (
+          <div className="ln !min-h-[12rem] flex-col !items-start !justify-center">
+            <p className="hand text-xl">A clean page. Your first sale goes here.</p>
+            <button className="btn-cta" onClick={onQuickSale}>
+              Write your first sale
+            </button>
           </div>
-          {recent.length === 0 ? (
-            <div className="px-5 pb-8 pt-4 text-center text-on-page-mute">
-              <p>Nothing recorded yet. Your first sale goes here.</p>
-              <button className="btn-cta mt-4" onClick={onQuickSale}>
-                Record your first sale
+        ) : (
+          <>
+            <Passbook entries={recent} reversed={reversed} compact fresh />
+            <div className="ln !border-0">
+              <button className="btn-quiet !px-0" onClick={onOpenBook}>
+                Turn back the pages ({book.entries.length} entries)
               </button>
             </div>
-          ) : (
-            <>
-              <Passbook entries={recent} reversed={reversed} compact />
-              <div className="px-5 py-4">
-                <button className="font-semibold text-emerald underline decoration-brass/60 underline-offset-4 hover:decoration-brass" onClick={onOpenBook}>
-                  Open the full journal
-                </button>
-              </div>
-            </>
-          )}
+          </>
+        )}
+      </section>
+
+      <div className="grid gap-6">
+        <section className="calc p-5 sm:p-6" aria-label="Summary">
+          <dl>
+            <Sum big label={`${pl.profit >= 0 ? 'Profit' : 'Loss'} in ${prettyMonth(tm.y, tm.m)}`} value={naira(pl.profit)} />
+            <Sum label="Cash in hand" value={naira(t.cash)} />
+            <Sum label="Bank and POS" value={naira(t.bank)} />
+            <Sum label="Customers owe you" value={naira(t.owedToYou)} />
+            <Sum label="You owe suppliers" value={naira(t.youOwe)} />
+            <Sum label="Goods on the shelf" value={naira(t.stock)} />
+            <Sum label={vat.payable > 0 ? 'VAT to pay' : 'VAT to claim back'} value={naira(vat.payable > 0 ? vat.payable : vat.refundable)} note={`The return is due ${prettyDate(vat.dueDate)}`} />
+            <Sum label="Company tax" value={small.qualifies ? '0%' : '30%'} note={small.qualifies ? `You are a small company. You have sold ${naira(small.turnover)} of the ₦50m limit.` : 'You have passed the small company limit.'} />
+          </dl>
         </section>
+        <SealCard book={book} />
       </div>
-    </>
+    </div>
   )
 }
 
@@ -157,22 +107,19 @@ export function SealCard({ book }: { book: Book }) {
   const ok = Boolean(c?.ok) && tb.balanced
 
   return (
-    <section className="page-card flex items-center gap-4 p-5" aria-live="polite">
-      <div className={`grid h-14 w-14 shrink-0 place-items-center rounded-full ${ok ? 'bg-brass-sheen text-forest shadow-brass' : 'bg-crimson text-white'}`} aria-hidden="true">
-        {ok ? <IconCheck className="h-7 w-7" /> : <IconWarn className="h-7 w-7" />}
-      </div>
-      <div className="min-w-0 flex-1">
+    <section className="page-card p-5 sm:p-6" aria-live="polite">
+      <div>
         {ok ? (
           <>
-            <b className="block">Books balanced and sealed</b>
+            <b className="block text-xl">The book is sewn tight</b>
             <span className="text-sm text-on-page-mute">
-              {book.entries.length} entries, none changed since recorded. Fingerprint{' '}
+              {book.entries.length} entries, and nobody has changed one. The last stitch is{' '}
               <span className="num font-semibold text-on-page">{fingerprint(book.entries.at(-1)?.hash)}</span>
             </span>
           </>
         ) : (
           <>
-            <b className="block text-crimson">The book has been altered</b>
+            <b className="block text-xl text-out">Somebody has changed this book</b>
             <span className="text-sm text-on-page-mute">
               {c?.reason ?? 'Debits and credits do not match'}
               {c?.brokenAt ? ` (entry #${c.brokenAt})` : ''}. Restore from your last export.
@@ -181,7 +128,7 @@ export function SealCard({ book }: { book: Book }) {
         )}
         <div className="mt-1">
           <button
-            className="text-sm font-semibold text-emerald underline decoration-brass/60 underline-offset-4"
+            className="text-sm font-semibold text-in underline decoration-ink underline-offset-4"
             disabled={checking}
             onClick={async () => {
               setChecking(true)
@@ -189,7 +136,7 @@ export function SealCard({ book }: { book: Book }) {
               setChecking(false)
             }}
           >
-            {checking ? 'Checking every entry…' : 'Check again'}
+            {checking ? 'Checking…' : 'Check every stitch again'}
           </button>
         </div>
       </div>
@@ -204,86 +151,65 @@ function stamp(e: Entry) {
   return { day: prettyDate(e.date), time: t.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' }) }
 }
 
-/** The journal as a passbook: date stamp, details with each double-entry line, amount, and the seal. */
-function Passbook({ entries, reversed, onReverse, compact = false }: { entries: Entry[]; reversed: Set<string | undefined>; onReverse?: (e: Entry) => void; compact?: boolean }) {
+/** The lines of the book: number in the margin with its stitch, what happened, and the amount in blue or red biro. */
+function Passbook({ entries, reversed, onReverse, compact = false, fresh = false }: { entries: Entry[]; reversed: Set<string | undefined>; onReverse?: (e: Entry) => void; compact?: boolean; fresh?: boolean }) {
   const [open, setOpen] = useState<string | null>(null)
-  const cols = 'md:grid-cols-[100px_minmax(0,1fr)_104px_104px_92px]'
+  const first = useRef(entries[0]?.id)
   return (
-    <div className="text-sm">
-      <div className={`hidden gap-3 border-y border-brass/40 bg-page-2/70 px-5 py-2 text-xs font-semibold text-on-page-mute md:grid ${cols}`} aria-hidden="true">
-        <span>Date</span>
-        <span>Details</span>
-        <span className="text-right">Debit</span>
-        <span className="text-right">Credit</span>
-        <span className="text-right">Seal</span>
-      </div>
-      <ol>
-        {entries.map((e, i) => {
-          const s = stamp(e)
-          const dir = direction(e)
-          const isRev = reversed.has(e.id)
-          const expanded = open === e.id
-          const showLines = expanded || !compact
-          return (
-            <li key={e.id} className={`border-b border-rule/70 ${i % 2 ? 'bg-page-2/55' : ''}`}>
-              <div className={`grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 px-5 py-3 md:items-baseline ${cols}`}>
-                <span className="order-2 text-xs text-on-page-mute md:order-none">
-                  <span className="num">#{e.seq}</span> · {s.day}
-                  <span className="num hidden md:block">{s.time}</span>
+    <ol>
+      {entries.map((e, i) => {
+        const s = stamp(e)
+        const dir = direction(e)
+        const isRev = reversed.has(e.id)
+        const expanded = open === e.id
+        const isNew = fresh && i === 0 && first.current !== e.id
+        return (
+          <li key={e.id}>
+            <span className="stitch">{e.seq}</span>
+            <button onClick={() => setOpen(expanded ? null : e.id)} aria-expanded={expanded} className={`grid min-h-[3rem] w-full grid-cols-[1fr_auto] items-center gap-x-4 py-2 text-left ${isNew ? 'animate-write' : ''}`}>
+              <span className={`hand min-w-0 text-lg leading-snug ${isRev ? 'line-through opacity-60' : ''}`}>{e.memo}</span>
+              <span className={`num whitespace-nowrap text-lg ${dir === 'out' ? 'out-ink' : 'in-ink'} ${isRev ? 'line-through opacity-60' : ''}`}>
+                {dir === 'out' ? '−' : ''}
+                {naira(entryAmount(e))}
+              </span>
+              {(!compact || isRev) && (
+                <span className="col-span-2 text-on-page-mute">
+                  {s.day}
+                  {isRev && <span className="badge-red ml-2">cancelled by a later entry</span>}
                 </span>
-                <span className={`min-w-0 font-medium ${isRev ? 'text-on-page-mute line-through' : ''}`}>
-                  {e.memo}
-                  {isRev && <span className="badge-red ml-2 !py-0.5 align-middle">reversed</span>}
-                </span>
-                {/* passbook style: money in under Debit, money out under Credit */}
-                {dir === 'out' && <span className="hidden md:block" />}
-                <span className={`num text-right ${dir === 'in' ? 'text-emerald' : dir === 'out' ? 'text-crimson' : ''} ${isRev ? 'line-through opacity-60' : ''}`}>
-                  {dir === 'in' ? '+' : dir === 'out' ? '−' : ''}
-                  {naira(entryAmount(e))}
-                </span>
-                {dir !== 'out' && <span className="hidden md:block" />}
-                <button
-                  onClick={() => setOpen(expanded ? null : e.id)}
-                  aria-expanded={expanded}
-                  className="order-3 inline-flex items-center gap-1.5 justify-self-end rounded-md text-xs text-brass-soft hover:text-amber md:order-none"
-                  title="Show this entry's SHA-256 seal"
-                >
-                  <IconLock className="h-3.5 w-3.5" />
-                  <span className="num">{e.hash.slice(0, 8)}</span>
-                </button>
-              </div>
-              {showLines && (
-                <div className={`px-5 pb-3 ${expanded ? '' : 'hidden md:block'}`}>
-                  {e.lines.map((l, k) => (
-                    <div key={k} className={`grid grid-cols-[1fr_88px_88px] gap-3 py-0.5 text-[13px] text-on-page-mute ${cols}`}>
-                      <span className="hidden md:block" />
-                      <span className={l.credit ? 'pl-6' : ''}>{account(l.account).name}</span>
-                      <span className="num text-right">{l.debit ? nairaExact(l.debit) : ''}</span>
-                      <span className="num text-right">{l.credit ? nairaExact(l.credit) : ''}</span>
-                      <span className="hidden md:block" />
-                    </div>
-                  ))}
-                  {expanded && (
-                    <div className="mt-2 rounded-xl border border-brass/30 bg-page p-3 text-xs text-on-page-mute">
-                      <div className="flex items-center gap-1.5 font-semibold text-on-page">
-                        <IconLock className="h-3.5 w-3.5 text-brass-soft" /> Sealed {new Date(e.createdAt).toLocaleString('en-NG')}
-                      </div>
-                      <div className="num mt-1 break-all">hash {e.hash}</div>
-                      <div className="num break-all">follows {e.prevHash}</div>
-                      {onReverse && !isRev && e.kind !== 'reversal' && (
-                        <button className="btn-danger mt-3 px-3 py-2 text-xs" onClick={() => onReverse(e)}>
-                          Reverse this entry
-                        </button>
-                      )}
-                    </div>
+              )}
+            </button>
+            {expanded && (
+              <div className="pb-4">
+                <p className="mb-2 text-on-page-mute">
+                  Where the money moved, {s.day} at {s.time}
+                </p>
+                {e.lines.map((l, k) => (
+                  <div key={k} className="grid grid-cols-[1fr_auto_auto] gap-4 border-t border-line py-1.5 sm:grid-cols-[1fr_8rem_8rem]">
+                    <span className={l.credit ? 'pl-5' : ''}>{account(l.account).name}</span>
+                    <span className="num text-right">{l.debit ? nairaExact(l.debit) : ''}</span>
+                    <span className="num text-right">{l.credit ? nairaExact(l.credit) : ''}</span>
+                  </div>
+                ))}
+                <div className="mt-3 bg-page-2 p-3">
+                  <p className="flex items-center gap-2 font-bold">
+                    <IconLock className="h-4 w-4" /> The stitch on this line
+                  </p>
+                  <p className="mt-1 break-all">{e.hash}</p>
+                  <p className="mt-2 font-bold">Sewn to</p>
+                  <p className="break-all">{e.prevHash}</p>
+                  {onReverse && !isRev && e.kind !== 'reversal' && (
+                    <button className="btn-danger mt-3 bg-white" onClick={() => onReverse(e)}>
+                      This was a mistake, cancel it
+                    </button>
                   )}
                 </div>
-              )}
-            </li>
-          )
-        })}
-      </ol>
-    </div>
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
@@ -308,15 +234,15 @@ export function BookPage({ book }: { book: Book }) {
 
   return (
     <>
-      <PageHead title="Journal" sub="Every entry, newest first. Nothing can be edited or deleted; mistakes are reversed." />
+      <PageHead title="The whole book" sub="Newest first. Nothing can be rubbed out. If you make a mistake, a second line cancels it." />
       <div className="no-print mb-4 flex flex-wrap items-center gap-3">
         <input className="input-emboss max-w-xs" type="search" placeholder="Search notes or #number" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search entries" />
-        <button className="btn-ghost text-on-shell" onClick={() => downloadCsv(book.entries, book.meta?.businessName ?? 'oja-ledger')}>
+        <button className="btn-ghost" onClick={() => downloadCsv(book.entries, book.meta?.businessName ?? 'oja-ledger')}>
           Export for my accountant (CSV)
         </button>
         {busy && <span className="text-sm text-on-shell-mute">Reversing…</span>}
       </div>
-      <section className="page-card overflow-hidden">
+      <section className="sheet pt-3">
         {shown.length === 0 ? (
           <div className="p-10 text-center text-on-page-mute">{q ? `No entries match "${q}".` : 'The book is empty.'}</div>
         ) : (
@@ -357,7 +283,7 @@ function Rows({ rows, total }: { rows: [string, Kobo][]; total?: [string, Kobo, 
     <table className="w-full text-sm">
       <tbody>
         {rows.map(([k, v]) => (
-          <tr key={k} className="border-b border-rule/70">
+          <tr key={k} className="border-b border-line">
             <td className="py-2 pr-3">{k}</td>
             <td className="num py-2 text-right">{naira(v)}</td>
           </tr>
@@ -399,80 +325,80 @@ export function ReportsPage({ book }: { book: Book }) {
                 </button>
               ))}
             </div>
-            <button className="btn-ghost text-on-shell" onClick={() => window.print()}>
+            <button className="btn-ghost" onClick={() => window.print()}>
               Print
             </button>
           </div>
         }
       />
 
-      <section className="leather p-6 sm:p-7" aria-labelledby="comp-h">
+      <section className="calc p-6 sm:p-8" aria-labelledby="comp-h">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 id="comp-h" className="font-serif text-3xl text-cream">
-              Compliance summary
+            <h2 id="comp-h" className="text-3xl text-white">
+              What the tax office will ask
             </h2>
-            <p className="text-sm text-cream/60">
-              {r.label} · VAT for {prettyMonth(r.year, r.month)} · Nigeria Tax Act 2025
+            <p className="text-sm text-white">
+              {r.label}, VAT for {prettyMonth(r.year, r.month)}, Nigeria Tax Act 2025
             </p>
           </div>
           {vat.payable > 0 ? (
-            <span className="badge !bg-amber/25 text-[#f6c86b] ring-1 ring-amber/50">VAT due {prettyDate(vat.dueDate)}</span>
+            <span className="badge-amber">VAT due {prettyDate(vat.dueDate)}</span>
           ) : (
-            <span className="badge !bg-emerald/30 text-[#7ee2b4] ring-1 ring-emerald-glow/40">Nothing to pay this month</span>
+            <span className="badge bg-white text-in">Nothing to pay this month</span>
           )}
         </div>
-        <div className="brass-rule my-5" />
+        <div className="h-px w-full bg-current opacity-25 my-5" />
         <div className="grid gap-6 md:grid-cols-3">
           <div>
-            <div className="text-sm text-cream/60">Sales (without VAT)</div>
-            <div className="num mt-1 text-2xl text-cream">{naira(sales)}</div>
-            <div className="mt-3 text-sm text-cream/60">Business expenses (incl. cost of goods)</div>
-            <div className="num mt-1 text-2xl text-cream">{naira(expenses)}</div>
+            <div className="text-sm text-white">Sales (without VAT)</div>
+            <div className="num mt-1 text-2xl text-white">{naira(sales)}</div>
+            <div className="mt-3 text-sm text-white">Business expenses (incl. cost of goods)</div>
+            <div className="num mt-1 text-2xl text-white">{naira(expenses)}</div>
           </div>
           <dl className="grid content-start gap-2 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-cream/65">Output VAT collected</dt>
-              <dd className="num text-cream">{nairaExact(vat.output)}</dd>
+              <dt className="text-white">Output VAT collected</dt>
+              <dd className="num text-white">{nairaExact(vat.output)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-cream/65">Input VAT paid</dt>
-              <dd className="num text-cream">−{nairaExact(vat.input)}</dd>
+              <dt className="text-white">Input VAT paid</dt>
+              <dd className="num text-white">−{nairaExact(vat.input)}</dd>
             </div>
-            <div className="brass-rule my-1" />
+            <div className="h-px w-full bg-current opacity-25 my-1" />
             <div className="flex justify-between gap-3 font-semibold">
-              <dt className="text-cream">{vat.payable > 0 ? 'VAT to pay' : 'VAT to claim back'}</dt>
-              <dd className="num text-brass">{nairaExact(vat.payable > 0 ? vat.payable : vat.refundable)}</dd>
+              <dt className="text-white">{vat.payable > 0 ? 'VAT to pay' : 'VAT to claim back'}</dt>
+              <dd className="num text-xl">{nairaExact(vat.payable > 0 ? vat.payable : vat.refundable)}</dd>
             </div>
-            <div className="text-xs text-cream/50">Monthly return, due by the 21st of the next month.</div>
+            <div className="text-xs text-white">Monthly return, due by the 21st of the next month.</div>
           </dl>
           <div>
-            <div className="text-sm text-cream/60">Small company check, {small.year}</div>
-            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-cream/10" role="img" aria-label={`${used}% of the ₦50m turnover limit used`}>
-              <i className="block h-full rounded-full bg-brass-sheen" style={{ width: `${Math.max(used, 2)}%` }} />
+            <div className="text-sm text-white">Small company check, {small.year}</div>
+            <div className="mt-2 h-2.5 overflow-hidden bg-white/20" role="img" aria-label={`${used}% of the ₦50m turnover limit used`}>
+              <i className="block h-full bg-white" style={{ width: `${Math.max(used, 2)}%` }} />
             </div>
-            <p className="num mt-2 text-xs text-cream/60">{naira(small.turnover)} of ₦50,000,000 turnover</p>
-            <p className="mt-2 text-sm text-cream/85">
+            <p className="num mt-2 text-xs text-white">{naira(small.turnover)} of ₦50,000,000 turnover</p>
+            <p className="mt-2 text-sm text-white">
               {small.qualifies ? `Qualifies for 0% company income tax. Room left: ${naira(small.turnoverHeadroom)}.` : `Above the limit. Estimated tax at 30% of profit: ${naira(small.estimatedCit)}.`}
             </p>
           </div>
         </div>
-        <p className="mt-5 text-xs text-cream/45">A planning aid, not tax advice. Confirm with a tax professional before filing.</p>
+        <p className="mt-5 text-xs text-white">A planning aid, not tax advice. Confirm with a tax professional before filing.</p>
       </section>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="page-card p-6">
-          <h3 className="font-serif text-2xl">Profit and loss</h3>
+          <h3 className="text-2xl">Profit and loss</h3>
           <p className="mb-3 text-sm text-on-page-mute">{r.label}</p>
           <Rows
             rows={[...pl.income.map((l) => [l.name, l.amount] as [string, Kobo]), ...pl.expenses.map((l) => [l.name, kobo(-l.amount)] as [string, Kobo])]}
-            total={[pl.profit >= 0 ? 'Profit' : 'Loss', pl.profit, pl.profit >= 0 ? 'text-emerald' : 'text-crimson']}
+            total={[pl.profit >= 0 ? 'Profit' : 'Loss', pl.profit, pl.profit >= 0 ? 'text-in' : 'text-out']}
           />
           <p className="mt-3 text-xs text-on-page-mute">Gross profit (sales minus cost of goods): {naira(pl.grossProfit)}.</p>
         </section>
 
         <section className="page-card p-6">
-          <h3 className="font-serif text-2xl">Balance sheet</h3>
+          <h3 className="text-2xl">Balance sheet</h3>
           <p className="mb-3 text-sm text-on-page-mute">At {prettyDate(r.to)}</p>
           <Rows rows={bs.assets.map((l) => [l.name, l.amount])} total={['What the business owns', bs.totalAssets]} />
           <div className="mt-4" />
@@ -480,11 +406,11 @@ export function ReportsPage({ book }: { book: Book }) {
             rows={[...bs.liabilities.map((l) => [l.name, l.amount] as [string, Kobo]), ["Owner's money in", bs.equity.capital], ['Owner took out', bs.equity.drawings], ['Profit kept in the business', bs.equity.retained]]}
             total={['What it owes + owner’s share', kobo(bs.totalLiabilities + bs.totalEquity)]}
           />
-          <p className={`mt-3 text-sm ${bs.balanced ? 'text-emerald' : 'text-crimson'}`}>{bs.balanced ? 'Both sides match to the kobo.' : 'The two sides do not match.'}</p>
+          <p className={`mt-3 text-sm ${bs.balanced ? 'text-in' : 'text-out'}`}>{bs.balanced ? 'Both sides match to the kobo.' : 'The two sides do not match.'}</p>
         </section>
 
         <section className="page-card p-6 lg:col-span-2">
-          <h3 className="font-serif text-2xl">Trial balance</h3>
+          <h3 className="text-2xl">Trial balance</h3>
           <p className="mb-3 text-sm text-on-page-mute">For your accountant. Debits must equal credits.</p>
           <div className="overflow-x-auto">
             <table className="passbook min-w-[480px]">
